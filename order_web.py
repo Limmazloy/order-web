@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# order_web.py — сайт заявок «Сергей» (локальные файлы, Telegram в личку)
+# order_web.py — сайт заявок «Сергей» + снег на фоне
 # pip install fastapi uvicorn python-multipart requests
 
 import os
@@ -23,7 +23,7 @@ os.makedirs(UPLOAD_DIR, exist_ok=True)
 app.mount("/uploads", StaticFiles(directory=UPLOAD_DIR), name="uploads")
 
 TG_TOKEN = os.getenv("TG_TOKEN", "")
-TG_CHAT_ID = os.getenv("TG_CHAT_ID", "")  # твой личный id
+TG_CHAT_ID = os.getenv("TG_CHAT_ID", "")
 ADMIN_CODE = os.getenv("ADMIN_CODE", "sergey-admin")
 
 def load_orders() -> List[dict]:
@@ -160,27 +160,32 @@ HTML = r"""
 <style>
   :root{
     --bg:#0b0c0f; --panel:#111318; --line:#222631; --line2:#2e3340;
-    --text:#eef1f7; --muted:#8e95a5; --dim:#5b6272;
-    --gold:#d9b36c; --gold2:#f0cf8a;
+    --text:#eef1f7; --muted:#9299a9; --dim:#5b6272;
+    --gold:#e2be74; --gold2:#ffe1a1;
     --ok:#2ecc71;
   }
   *{box-sizing:border-box}
   html,body{margin:0;min-height:100%}
   body{
     background:
-      radial-gradient(900px 500px at 15% -10%, rgba(217,179,108,.12), transparent 60%),
-      radial-gradient(800px 500px at 110% 10%, rgba(217,179,108,.06), transparent 55%),
+      radial-gradient(900px 520px at 12% -10%, rgba(226,190,116,.18), transparent 60%),
+      radial-gradient(800px 500px at 110% 8%, rgba(255,225,161,.10), transparent 55%),
+      radial-gradient(700px 420px at 50% 115%, rgba(226,190,116,.08), transparent 60%),
       linear-gradient(180deg,#0b0c0f,#07080a);
     color:var(--text); font-family:Manrope,system-ui,sans-serif;
   }
-  .wrap{max-width:920px; margin:0 auto; padding:28px 20px 70px;}
+  #snow{
+    position:fixed; inset:0; width:100%; height:100%;
+    pointer-events:none; z-index:1;
+  }
+  .wrap{max-width:920px; margin:0 auto; padding:28px 20px 70px; position:relative; z-index:2;}
   .top{display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:22px;}
   .brand{display:flex; align-items:center; gap:14px;}
   .logo{
     width:48px;height:48px;border-radius:14px;display:grid;place-items:center;
     background:linear-gradient(135deg,var(--gold),#b78f4a); color:#151006;
     font-family:"Playfair Display",serif; font-weight:700; font-size:22px;
-    box-shadow:0 10px 30px rgba(217,179,108,.28);
+    box-shadow:0 10px 34px rgba(226,190,116,.42);
   }
   .brand h1{margin:0; font-size:18px; letter-spacing:.2px;}
   .brand p{margin:2px 0 0; color:var(--muted); font-size:12.5px;}
@@ -190,9 +195,9 @@ HTML = r"""
   }
   .dot{width:7px;height:7px;border-radius:50%; background:var(--ok); box-shadow:0 0 10px var(--ok);}
   .card{
-    background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,.01)), var(--panel);
-    border:1px solid var(--line); border-radius:20px;
-    box-shadow:0 24px 70px rgba(0,0,0,.55); overflow:hidden;
+    background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01)), var(--panel);
+    border:1px solid rgba(226,190,116,.18); border-radius:20px;
+    box-shadow:0 24px 70px rgba(0,0,0,.55), 0 0 0 1px rgba(226,190,116,.05) inset; overflow:hidden;
   }
   .progress{padding:18px 22px 0;}
   .steps{display:flex; gap:8px;}
@@ -205,7 +210,7 @@ HTML = r"""
   .av{width:32px;height:32px;border-radius:10px;flex:0 0 32px;display:grid;place-items:center;font-weight:700;font-size:12.5px;background:#1b1f28;border:1px solid var(--line2);}
   .msg.bot .av{background:linear-gradient(135deg,var(--gold),#b78f4a); color:#151006; border:none; font-family:"Playfair Display",serif;}
   .bubble{background:#12151c; border:1px solid var(--line); padding:10px 13px; border-radius:13px; max-width:78%; font-size:14px; line-height:1.5;}
-  .msg.user .bubble{background:rgba(217,179,108,.10); border-color:rgba(217,179,108,.35);}
+  .msg.user .bubble{background:rgba(226,190,116,.12); border-color:rgba(226,190,116,.4);}
   @keyframes in{from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none}}
   .panel{padding:14px 22px 26px;}
   .stage{display:none; animation:in .3s both;}
@@ -218,7 +223,7 @@ HTML = r"""
     color:var(--text); cursor:pointer; transition:.2s; font-family:inherit;
     display:flex; gap:14px; align-items:center;
   }
-  .choice:hover{border-color:var(--gold); transform:translateY(-2px); box-shadow:0 14px 34px rgba(217,179,108,.12);}
+  .choice:hover{border-color:var(--gold); transform:translateY(-2px); box-shadow:0 14px 34px rgba(226,190,116,.18);}
   .choice .ico{font-size:26px;}
   .choice b{display:block; font-size:15px;}
   .choice span{font-size:12.5px; color:var(--muted);}
@@ -230,15 +235,15 @@ HTML = r"""
     width:100%; background:#0e1117; border:1px solid var(--line); color:var(--text);
     border-radius:12px; padding:13px 14px; font:inherit; outline:none; transition:.2s;
   }
-  input:focus, textarea:focus, select:focus{border-color:var(--gold); box-shadow:0 0 0 3px rgba(217,179,108,.12);}
+  input:focus, textarea:focus, select:focus{border-color:var(--gold); box-shadow:0 0 0 3px rgba(226,190,116,.16);}
   textarea{min-height:88px; resize:vertical;}
   input[type=file]{color:var(--muted);}
   .hint{font-size:12px; color:var(--dim);}
   .btn{border:none; border-radius:12px; padding:14px 18px; font:inherit; font-weight:700; font-size:15px; cursor:pointer; transition:.2s;}
-  .btn.primary{background:linear-gradient(135deg,var(--gold),var(--gold2)); color:#151006; width:100%;}
-  .btn.primary:hover{filter:brightness(1.05); transform:translateY(-1px);}
+  .btn.primary{background:linear-gradient(135deg,var(--gold),var(--gold2)); color:#151006; width:100%; box-shadow:0 10px 28px rgba(226,190,116,.25);}
+  .btn.primary:hover{filter:brightness(1.06); transform:translateY(-1px);}
   .btn.ghost{background:#12151c; border:1px solid var(--line); color:var(--text);}
-  .btn.ghost:hover{border-color:var(--line2);}
+  .btn.ghost:hover{border-color:var(--gold); color:var(--gold2);}
   .row{display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;}
   .row .btn{flex:1; justify-content:center;}
   .summary{background:#0e1117; border:1px solid var(--line); border-radius:14px; padding:16px; font-family:ui-monospace,Menlo,monospace; font-size:13px; line-height:1.8; white-space:pre-wrap;}
@@ -256,6 +261,8 @@ HTML = r"""
 </style>
 </head>
 <body>
+<canvas id="snow"></canvas>
+
 <div class="wrap">
   <div class="top">
     <div class="brand">
@@ -394,6 +401,37 @@ HTML = r"""
 </div>
 
 <script>
+/* снег */
+(function(){
+  const canvas=document.getElementById('snow'),ctx=canvas.getContext('2d');
+  let w=canvas.width=window.innerWidth,h=canvas.height=window.innerHeight,flakes=[];
+  window.addEventListener('resize',()=>{w=canvas.width=window.innerWidth;h=canvas.height=window.innerHeight});
+  for(let i=0;i<90;i++){
+    flakes.push({
+      x:Math.random()*w, y:Math.random()*h,
+      r:Math.random()*2.4+0.8,
+      s:Math.random()*0.8+0.35,
+      d:Math.random()*0.8-0.4,
+      o:Math.random()*0.5+0.25
+    });
+  }
+  function draw(){
+    ctx.clearRect(0,0,w,h);
+    for(const f of flakes){
+      ctx.beginPath();
+      ctx.arc(f.x,f.y,f.r,0,Math.PI*2);
+      ctx.fillStyle='rgba(255,236,196,'+f.o+')';
+      ctx.fill();
+      f.y+=f.s; f.x+=f.d;
+      if(f.y>h+5){f.y=-5; f.x=Math.random()*w}
+      if(f.x>w+5)f.x=-5;
+      if(f.x<-5)f.x=w+5;
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
 const state = { step:1, type:null, data:{}, photos:[] };
 
 function addMsg(who, text){
